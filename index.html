@@ -119,6 +119,10 @@ button,input{font:inherit;color:inherit}
 .report input[type=text],.report input[type=date],.report input[type=file]{display:block;width:100%;margin-top:6px;border:0;border-bottom:1px solid var(--ink);border-radius:0;padding:6px 0;font-size:15px;background:none;outline:none}
 .report .chk{display:flex;gap:10px;align-items:flex-start;font-size:13.5px;color:var(--ink);line-height:1.6}
 .report .chk input{margin:4px 0 0;accent-color:#111}
+.prog{display:flex;align-items:center;gap:10px}.prog[hidden]{display:none}
+.prog span{flex:1;height:8px;background:#e6e6e6;border-radius:4px;overflow:hidden}
+.prog i{display:block;height:100%;width:0;background:var(--ink);transition:width .25s linear}
+.prog b{min-width:3.2em;text-align:right;font-variant-numeric:tabular-nums}
 .send{justify-self:start;background:var(--ink);color:#fff;border:0;padding:12px 28px;font-family:var(--cond);font-size:16px;letter-spacing:.1em;cursor:pointer}
 .report .note{font-size:12.5px;color:var(--sub)}
 .report .lead{font-size:15.5px;line-height:1.85;color:var(--ink)}
@@ -134,6 +138,11 @@ button,input{font:inherit;color:inherit}
 .thumbs figcaption{margin-top:4px;font-size:11.5px;line-height:1.5;color:var(--sub2)}
 .thumbs .ok{color:#1a7f37}.thumbs .no{color:#b35900}
 .auto{font-size:12px;color:#1a7f37;margin-left:6px}
+.locshow{margin-top:8px}
+.locshow #locMap{height:170px;border:1px solid var(--line)}
+.locshow p{margin-top:8px;font-size:14px;line-height:1.6;color:var(--ink)}
+.linkbtn{background:none;border:0;padding:0;margin-left:6px;font-size:12.5px;color:var(--sub);text-decoration:underline;cursor:pointer}
+.herebtn{margin-top:8px;background:#fff;border:1px solid var(--ink);padding:9px 14px;font-size:14px;color:var(--ink);cursor:pointer}
 .chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
 .report .chips label{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--ink);padding:8px 14px;font-size:14px;color:var(--ink);cursor:pointer}
 .chips input{accent-color:#111;margin:0}
@@ -369,7 +378,17 @@ footer .big small{display:block;font-family:var(--sans);font-size:11px;letter-sp
       <div class="thumbs" id="thumbs"></div>
 
       <label>찍은 날<span class="auto" id="dAuto"></span><input type="date" id="rfDate"></label>
-      <label>위치<span class="auto" id="pAuto"></span><input type="text" id="rfPlace" placeholder="예: 수원 행궁동 화서문로, OO 카페 옆 골목"></label>
+      <div>
+        <label>위치<span class="auto" id="pAuto"></span></label>
+        <div class="locshow" id="locShow" hidden>
+          <div id="locMap"></div>
+          <p><span id="locText"></span><button type="button" class="linkbtn" id="locEdit">다른 곳이면 고치기</button></p>
+        </div>
+        <div id="locInput">
+          <button type="button" class="herebtn" id="locHere">📍 지금 있는 곳으로 넣기</button>
+          <input type="text" id="rfPlace" placeholder="또는 동네 이름만 적어도 됩니다 (예: 수원 행궁동)">
+        </div>
+      </div>
 
       <div>
         <label style="display:inline">지금 벽화 상태<span class="opt">(선택)</span></label>
@@ -384,6 +403,7 @@ footer .big small{display:block;font-family:var(--sans);font-size:11px;letter-sp
 
       <label class="chk"><input type="checkbox" id="rfOk"> 제가 직접 찍은 사진이고, 벽따라에 출처와 함께 싣는 것을 허락합니다.</label>
       <button class="send" type="submit">SEND</button>
+      <div class="prog" id="rfProg" hidden><span><i></i></span><b>0%</b></div>
       <span class="note" id="rfMsg" role="status">사진은 검수를 거친 뒤 올라갑니다.</span>
       <div class="done" id="rfDone" role="status"></div>
     </form>
@@ -560,23 +580,69 @@ $("rfFile").onchange = async e => {
     fig.querySelector("img").src = URL.createObjectURL(f);
     $("thumbs").appendChild(fig);
     if (x && x.date && !$("rfDate").value){ const m = x.date.match(/^(\d{4}):(\d{2}):(\d{2})/); if (m){ $("rfDate").value = `${m[1]}-${m[2]}-${m[3]}`; $("dAuto").textContent = "✓ 사진에서 읽음"; } }
-    if (x && x.lat && !$("rfPlace").value){
-      $("rfPlace").value = `${x.lat.toFixed(5)}, ${x.lng.toFixed(5)}`; $("pAuto").textContent = "✓ 사진에서 읽음";
-      fetch(`https://nominatim.openstreetmap.org/reverse?format=jsonv2&accept-language=ko&zoom=17&lat=${x.lat}&lon=${x.lng}`)
-        .then(r => r.json()).then(j => { const a = j.address || {}; const s = [a.city || a.county || a.province, a.borough || a.suburb || a.town, a.quarter || a.neighbourhood || a.village, a.road].filter(Boolean).join(" ");
-          if (s && fig.isConnected && $("pAuto").textContent) $("rfPlace").value = s + " 근처"; }).catch(() => {});
-    }
+    if (x && x.lat && !loc && !$("rfPlace").value.trim()) showLoc(x.lat, x.lng, "exif");
   }
   const none = picked.filter(p => !(p.x && (p.x.date || p.x.lat))).length;
   $("rfMsg").textContent = none ? `${none}장은 촬영 정보가 없어요. 캡처본이나 카톡으로 받은 사진이면 원본으로 다시 골라 주시면 좋습니다. 그대로 보내셔도 됩니다.` : "좋습니다. 원본 사진이라 확인이 빠릅니다.";
+  // 휴대폰(안드로이드·아이폰)은 웹페이지로 사진을 넘길 때 위치를 지우는 경우가 많다.
+  // 방금(3시간 안) 찍은 사진이면 지금 있는 곳을 바로 묻고, 아니면 동네 이름을 받는다.
+  if (!loc && !$("rfPlace").value.trim() && !picked.some(p => p.x && p.x.lat)){
+    const recent = picked.some(p => { const m = p.x && p.x.date && p.x.date.match(/^(\d{4}):(\d{2}):(\d{2}) (\d{2}):(\d{2})/);
+      return m && Math.abs(Date.now() - new Date(+m[1], m[2] - 1, +m[3], +m[4], +m[5])) < 3 * 3600 * 1000; });
+    if (recent && navigator.geolocation) $("locHere").click();
+    else if (!none) $("rfMsg").textContent = "날짜는 읽었는데, 휴대폰이 사진의 위치를 지우고 넘겨 줘서 위치는 못 읽었어요. 동네 이름만 적어 주세요.";
+  }
   e.target.value = "";
   sendButton.disabled = e.target.disabled = false;
 };
+// 위치: 사진에 위치가 있으면 지도로 바로 보여 주고, 없으면 '지금 있는 곳' 버튼이나 동네 이름으로 받는다.
+let loc = null, locMap = null, locPin = null;
+function showLoc(lat, lng, src){
+  const me = loc = {lat, lng, src, text:""};
+  const coords = `${lat.toFixed(5)}, ${lng.toFixed(5)}`;
+  $("locText").textContent = coords;
+  $("pAuto").textContent = src === "exif" ? "✓ 사진에서 읽음" : "✓ 지금 있는 곳";
+  $("locInput").hidden = true; $("locShow").hidden = false;
+  if (window.L){
+    if (!locMap){
+      locMap = L.map("locMap", {scrollWheelZoom:false, dragging:false, zoomControl:false, attributionControl:true});
+      L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {maxZoom:18, attribution:"© OpenStreetMap"}).addTo(locMap);
+    }
+    locMap.invalidateSize(); locMap.setView([lat, lng], 16);
+    if (locPin) locPin.setLatLng([lat, lng]);
+    else locPin = L.circleMarker([lat, lng], {radius:7, color:"#fff", weight:2, fillColor:"#d1242f", fillOpacity:1}).addTo(locMap);
+  } else $("locMap").hidden = true;
+  fetch(`https://nominatim.openstreetmap.org/reverse?format=jsonv2&accept-language=ko&zoom=17&lat=${lat}&lon=${lng}`)
+    .then(r => r.json()).then(j => { const a = j.address || {}; const s = [a.city || a.county || a.province, a.borough || a.suburb || a.town, a.quarter || a.neighbourhood || a.village, a.road].filter(Boolean).join(" ");
+      if (s && loc === me){ me.text = s + " 근처"; $("locText").textContent = me.text; } }).catch(() => {});
+}
+function clearLoc(){
+  loc = null; $("pAuto").textContent = "";
+  $("locShow").hidden = true; $("locInput").hidden = false;
+}
+$("locEdit").onclick = () => { clearLoc(); $("rfPlace").value = ""; $("rfPlace").focus(); };
+$("locHere").onclick = () => {
+  if (!navigator.geolocation){ msg.textContent = "이 휴대폰에서는 위치를 못 읽어요. 동네 이름만 적어 주세요."; return; }
+  const b = $("locHere"); b.disabled = true; b.textContent = "위치 찾는 중…";
+  navigator.geolocation.getCurrentPosition(p => {
+    b.disabled = false; b.textContent = "📍 지금 있는 곳으로 넣기";
+    showLoc(p.coords.latitude, p.coords.longitude, "here");
+  }, () => {
+    b.disabled = false; b.textContent = "📍 지금 있는 곳으로 넣기";
+    msg.textContent = "위치 권한이 꺼져 있어요. 동네 이름만 적어 주셔도 됩니다.";
+  }, {enableHighAccuracy:true, timeout:15000, maximumAge:60000});
+};
 $("rfPlace").oninput = () => $("pAuto").textContent = "";
 $("rfDate").oninput = () => $("dAuto").textContent = "";
-function originalBase64(file){
+// 진행률: 구글 접수 서버는 실제 전송량을 알려 주지 않아서(사전 확인 요청 미지원),
+// 사진 읽기는 실제 진행, 전송은 사진 크기와 앞 사진에 걸린 시간으로 어림한다. 끝나기 전엔 100%를 찍지 않는다.
+const bar = $("rfProg"), barFill = bar.querySelector("i"), barPct = bar.querySelector("b");
+let progShown = 0;
+function setProg(p){ p = Math.min(100, Math.floor(p)); if (p < progShown) return; progShown = p; barFill.style.width = p + "%"; barPct.textContent = p + "%"; }
+function originalBase64(file, onp){
   return new Promise((resolve, reject) => {
     const reader = new FileReader();
+    if (onp) reader.onprogress = ev => { if (ev.lengthComputable) onp(ev.loaded / ev.total); };
     reader.onload = () => resolve(reader.result.split(",")[1]);
     reader.onerror = reader.onabort = () => reject(reader.error);
     reader.readAsDataURL(file);
@@ -588,26 +654,38 @@ rf.onsubmit = async e => {
   $("rfDone").classList.remove("on");
   if (!SUBMIT_URL){ msg.textContent = "접수 준비 중입니다. 아직 사진이 전송되지 않았습니다."; return; }
   if (!picked.length){ $("rfMsg").textContent = "사진을 한 장 이상 골라 주세요."; $("pick").scrollIntoView({block:"center"}); return; }
-  if (!$("rfPlace").value.trim()){ $("rfMsg").textContent = "위치를 대충이라도 적어 주세요. 동네 이름이면 충분합니다."; $("rfPlace").focus(); return; }
+  if (!loc && !$("rfPlace").value.trim()){ $("rfMsg").textContent = "위치를 대충이라도 적어 주세요. 동네 이름이면 충분합니다."; $("rfPlace").focus(); return; }
   if (!$("rfOk").checked){ $("rfMsg").textContent = "직접 찍은 사진인지 체크 한 번만 부탁드립니다."; return; }
   const common = {website:$("rfWebsite").value, consent:$("rfOk").checked,
-    nick:$("rfNick").value.trim(), address:$("rfPlace").value.trim(),
+    nick:$("rfNick").value.trim(),
+    address:loc ? `${loc.text ? loc.text + " " : ""}(${loc.src === "exif" ? "사진 위치" : "제보자 현재 위치"} ${loc.lat.toFixed(5)}, ${loc.lng.toFixed(5)})` : $("rfPlace").value.trim(),
     status:rf.elements.st.value, date:$("rfDate").value};
   const total = picked.length;
   let duplicates = 0;
+  const allBytes = picked.reduce((s, p) => s + p.f.size, 0) || 1;
+  let doneBytes = 0, secPerMB = 2.5, timer = 0;   // 첫 사진은 1MB에 2.5초(전송+저장)로 어림
+  progShown = 0; barFill.style.width = "0%"; barPct.textContent = "0%"; bar.hidden = false;
   for (const field of rf.elements) field.disabled = true;
   try {
     while (picked.length){
       const {f, x, fig} = picked[0];
-      msg.textContent = `사진을 보내고 있습니다. (${total - picked.length + 1}/${total})`;
+      msg.textContent = total > 1 ? `사진을 보내고 있습니다. (${total - picked.length + 1}/${total}) 창을 닫지 말아 주세요.` : "사진을 보내고 있습니다. 창을 닫지 말아 주세요.";
+      const base = doneBytes / allBytes * 100, share = f.size / allBytes * 100;
       const date = $("dAuto").textContent ? (x?.date?.match(/^\d{4}:\d{2}:\d{2}/)?.[0].replace(/:/g, "-") || "") : common.date;
+      const photo = await originalBase64(f, r => setProg(base + share * 0.1 * r));
+      const est = 1 + f.size / 1048576 * secPerMB, start = performance.now();
+      timer = setInterval(() => { const t = (performance.now() - start) / 1000;
+        setProg(base + share * (0.1 + 0.88 * (1 - Math.exp(-1.6 * t / est)))); }, 200);
       const response = await fetch(SUBMIT_URL, {
         method:"POST", headers:{"Content-Type":"text/plain"},
         body:JSON.stringify({...common, date, lat:x?.lat ?? null, lng:x?.lng ?? null,
-          mime:f.type, photo:await originalBase64(f)})
+          mime:f.type, photo})
       });
       if (!response.ok) throw new Error();
       const result = await response.json();
+      clearInterval(timer);
+      secPerMB = Math.max(0.3, ((performance.now() - start) / 1000 - 1) / Math.max(f.size / 1048576, 0.1));
+      doneBytes += f.size; setProg(base + share);
       if (result.duplicate === true) duplicates++;
       else if (result.ok !== true){
         msg.textContent = (result.message || "접수하지 못했습니다.") + ` 남은 사진은 ${picked.length}장입니다.`;
@@ -617,7 +695,7 @@ rf.onsubmit = async e => {
       fig.remove();
       picked.shift();
     }
-    rf.reset();
+    rf.reset(); clearLoc();
     $("dAuto").textContent = $("pAuto").textContent = msg.textContent = "";
     $("rfDone").textContent = (total > duplicates ? `고맙습니다. 사진 ${total - duplicates}장을 접수했습니다. 검수 후 공개됩니다.` : "")
       + (duplicates ? ` 이미 접수된 사진 ${duplicates}장은 제외했습니다.` : "");
@@ -625,6 +703,8 @@ rf.onsubmit = async e => {
   } catch(_){
     msg.textContent = `접수 여부를 확인하지 못했습니다. 남은 사진 ${picked.length}장을 다시 보내 주세요.`;
   } finally {
+    clearInterval(timer);
+    setTimeout(() => { bar.hidden = true; }, progShown >= 100 ? 900 : 0);
     for (const field of rf.elements) field.disabled = false;
   }
 };
