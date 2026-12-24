@@ -213,6 +213,32 @@ footer .big small{display:block;font-family:var(--sans);font-size:11px;letter-sp
   footer .in{flex-direction:column;align-items:flex-start}
   footer .big{text-align:left}
 }
+#courseMap{height:245px;margin:18px 0;isolation:isolate;background:#f4f4f4}
+#courseMap .leaflet-tile-pane{filter:grayscale(1)}
+.step{background:#111;color:white;border:2px solid white;border-radius:50%;text-align:center;font:bold 15px/26px var(--sans)}
+#walk{display:grid;gap:10px;margin-top:18px}
+#walk small,.poster small,#inquiry small{color:var(--sub);font-size:13px}
+#posters{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(145px,100%),1fr));gap:12px;margin-top:22px}
+.poster{background:white;border:1px solid #111;padding:16px 12px;text-align:left;cursor:pointer}
+.poster strong{display:block;font:800 24px/1 var(--cond);letter-spacing:.05em;margin-bottom:15px}
+.poster small{display:block;margin-top:6px}
+.poster:hover,.poster:focus-visible{background:#f5f5f5}
+#inquiry{display:grid;gap:18px}
+#inquiry input,#inquiry textarea{display:block;width:100%;font:16px var(--sans);border:0;border-bottom:1px solid;padding:10px 0;border-radius:0}
+#story img{display:block;width:min(220px,100%);margin-bottom:14px}
+#story .send{display:inline-block;padding:10px 14px;font:15px var(--sans)}
+#story [hidden],#wantedMore[hidden]{display:none}
+#walked{display:flex;flex-wrap:wrap;align-items:center;gap:12px;margin-top:8px}
+#walked .send:disabled{background:#888;cursor:default}
+#walkedNote,#cfMsg{color:var(--sub);font-size:13px}
+#cfixBox summary{cursor:pointer;font-weight:700;padding:8px 0;text-decoration:underline}
+#cfix{display:grid;gap:14px;margin-top:8px}
+#cfix select,#cfix input:not([type]){display:block;width:100%;font:16px var(--sans);border:0;border-bottom:1px solid;padding:8px 0;border-radius:0;background:transparent}
+#cfix input[hidden]{display:none}
+#cfix fieldset{border:0;padding:0;margin:0;display:flex;flex-wrap:wrap;gap:8px 16px}
+#cfix legend{margin-bottom:6px}
+#cfix input[type=file]{display:block;margin-top:6px;font-size:14px}
+.pend{display:inline-block;margin-left:6px;padding:1px 6px;border:1px solid #d1242f;color:#d1242f;font-size:12px}
 </style>
 </head>
 <body>
@@ -261,24 +287,47 @@ footer .big small{display:block;font-family:var(--sans);font-size:11px;letter-sp
 <section class="sec in two" id="course">
   <div>
     <h2>Course</h2>
-    <ul class="list">
-      <li>
-        <span class="d">2027.02</span>
-        <div>
-          <div class="h">수원 행궁동 1시간 코스<em>준비</em></div>
-          <div class="s">첫 시범 동네 · 벽화 반경 500m 안 카페·오래된 가게·사진 명소 세 곳을 묶은 산책길</div>
-          <div class="state"><span class="live">현존</span><span class="fade">퇴색</span><span class="gone">사라짐</span></div>
-          <p class="p">현장에서 지금 남아 있는 벽화를 먼저 확인한 뒤 공개합니다.</p>
-        </div>
-      </li>
-      <li>
-        <span class="d">대기</span>
-        <div>
-          <div class="h">전주 자만마을<em>예비</em></div>
-          <div class="s">행궁동 현장 확인이 어려우면 첫 동네를 이곳으로 바꿉니다</div>
-        </div>
-      </li>
-    </ul>
+    <div id="walk">
+      <h3>벽따라 행궁동 성문 코스</h3>
+      <p>수원 행궁동 1시간 · 걷기 25분 · 벽화 감상 35분</p>
+      <small>벽따라가 실제 장소를 이어 고른 코스예요(수원시 공식 코스 아님). <span id="courseChecked"></span></small>
+      <div id="courseMap" aria-label="행궁동 산책 순서">지도는 인터넷 연결이 필요해요.</div>
+      <ol id="stops"></ol>
+      <small id="distance"></small>
+      <p>벽화마을에서는 행복한 길, 사랑하다 길, 처음 아침 길, 로맨스 길을 찾아보세요. 지도에는 마을 대표 위치만 표시했어요.</p>
+      <p>주민이 사는 골목이니 조용히 걸어 주세요</p>
+      <b>쉬어 가기 좋은 곳</b>
+      <ul class="shops">
+        <li data-stop="연포갈비">화홍문 옆 · 연포갈비 (수원갈비) · 정조로906번길 56-1</li>
+        <li data-stop="정지영커피로스터즈 행궁본점">벽화마을 근처 · 정지영커피로스터즈 행궁본점 (카페) · 신풍로 42</li>
+        <li data-stop="열두알우동집">화성행궁 근처 · 열두알우동집 (우동) · 정조로801번길 31</li>
+      </ul>
+      <small>가게 정보 · 한국관광공사 TourAPI 등록 자료(2026-12-23 조회). 영업 여부는 가시기 전에 확인해 주세요.</small>
+      <div id="walked">
+        <button type="button" class="send" id="walkedBtn">다녀왔어요</button>
+        <span id="walkedNote" role="status"></span>
+      </div>
+      <details id="cfixBox">
+        <summary>고칠 점 알려 주기</summary>
+        <form id="cfix" autocomplete="off">
+          <label>어디예요?<select name="stop" id="cfStop" required></select></label>
+          <fieldset><legend>무엇이 달라졌나요?</legend>
+            <label><input type="radio" name="kind" value="closed" required> 가게 문 닫음</label>
+            <label><input type="radio" name="kind" value="gone"> 벽화 사라짐</label>
+            <label><input type="radio" name="kind" value="construction"> 공사 중</label>
+            <label><input type="radio" name="kind" value="better"> 더 좋은 곳 있어요</label>
+            <label><input type="radio" name="kind" value="other"> 기타</label>
+          </fieldset>
+          <label id="cfPhotoWrap">사진 <span id="cfPhotoNeed">(선택)</span><input type="file" id="cfPhoto" accept="image/*"></label>
+          <label>한 줄 설명 (선택)<input name="note" maxlength="500" placeholder="예) 12월 20일에 가 보니 간판이 내려가 있었어요"></label>
+          <label>닉네임 (선택)<input name="nick" maxlength="40"></label>
+          <input name="website" tabindex="-1" autocomplete="off" hidden>
+          <button class="send" type="submit">보내기</button>
+          <small id="cfMsg" role="status">사진과 내용을 확인한 뒤 코스에 반영해요. 확인 전에는 지우지 않고 '제보 확인 중'으로만 표시해요.</small>
+        </form>
+      </details>
+      <small>마을 위치 · 한국관광공사 TourAPI<br>경유지 사진 위치 · 위키미디어 공용 · <a href="https://access.visitkorea.or.kr/ms/detail.do?cotId=fef29cb7-d7e8-4f8c-8ec6-d3b87a77ed2c">한국관광공사 골목 안내 ↗</a></small>
+    </div>
   </div>
   <div>
     <h2>Now &amp; Next</h2>
@@ -307,6 +356,14 @@ footer .big small{display:block;font-family:var(--sans);font-size:11px;letter-sp
       </li>
     </ul>
   </div>
+</section>
+
+<section class="sec in">
+  <h2>Wanted</h2>
+  <h3>사진이 필요한 벽화</h3>
+  <p>최근 모습을 찍으셨다면 장소를 눌러 사진을 보내 주세요.</p>
+  <div id="posters"></div>
+  <button class="more" id="wantedMore">더 보기 ＋</button>
 </section>
 
 <section class="sec in" id="report">
@@ -406,6 +463,11 @@ footer .big small{display:block;font-family:var(--sans);font-size:11px;letter-sp
       <div class="prog" id="rfProg" hidden><span><i></i></span><b>0%</b></div>
       <span class="note" id="rfMsg" role="status">사진은 검수를 거친 뒤 올라갑니다.</span>
       <div class="done" id="rfDone" role="status"></div>
+      <div id="story" hidden>
+        <img alt="내 벽화 기록 카드">
+        <a class="send" download="walltrail.jpg">이미지 저장</a>
+        <button type="button" class="send" hidden>공유하기</button>
+      </div>
     </form>
   </div>
 
@@ -431,6 +493,19 @@ footer .big small{display:block;font-family:var(--sans);font-size:11px;letter-sp
   </div>
 </section>
 
+<section class="sec in two">
+  <div><h2>Contact</h2><h3>우리 동네 코스를 만들고 싶다면</h3></div>
+  <form id="inquiry" method="post" autocomplete="off">
+    <input name="website" hidden style="display:none" tabindex="-1">
+    <label>소속 또는 이름 (선택)<input name="name" placeholder="예: 행궁동 ○○카페 / 주민 모임 / ○○구청 담당자" maxlength="100"></label>
+    <label>연락처 (필수)<input name="contact" placeholder="이메일 또는 전화번호" required maxlength="150"></label>
+    <label>내용 (필수)<textarea name="message" rows="7" required maxlength="2000" placeholder="예) 수원 행궁동에서 작은 카페를 합니다.&#10;가게 뒤 골목에 2019년쯤 그린 벽화가 4곳 있는데 색이 많이 바랬어요.&#10;벽화 + 우리 가게 + 근처 노포를 묶은 1시간 코스를 만들고 싶습니다.&#10;주말 오후에 사람이 많고, 사진 찍기 좋은 곳 안내도 함께 하고 싶어요."></textarea></label>
+    <button type="button" class="send" id="inqTpl" style="justify-self:start;padding:8px 12px;font-size:14px">적을 항목 넣기</button>
+    <small>동네 이름, 알고 있는 벽화 위치, 함께 넣고 싶은 가게·장소, 바라는 것(코스·사진 기록·행사)을 적어 주시면 더 알맞은 코스를 제안드릴 수 있어요. 입력한 정보는 문의에 답하기 위해 저장합니다.</small>
+    <button class="send">문의 보내기</button>
+    <span role="status"></span>
+  </form>
+</section>
 <footer><div class="in">
   <div>
     <div class="fm">WALLTRAIL · 벽따라</div>
@@ -515,6 +590,167 @@ $("grid").onkeydown = e => { if (e.key === "Enter"){ const f = e.target.closest(
 $("lbX").onclick = closeLb;
 document.addEventListener("keydown", e => { if (e.key === "Escape") closeLb(); });
 
+function countVisit(){
+  try {
+    const day = new Intl.DateTimeFormat("sv-SE",{timeZone:"Asia/Seoul"}).format(new Date());
+    if (!SUBMIT_URL || localStorage.getItem("walltrail.visit") === day) return;
+    localStorage.setItem("walltrail.visit", day);
+    fetch(SUBMIT_URL + "?t=visit", {credentials:"omit", referrerPolicy:"no-referrer", cache:"no-store", keepalive:true}).catch(()=>{});
+  } catch(_){}
+}
+countVisit();
+
+const inquiry = $("inquiry");
+const INQ_TPL = "동네: \n누가·왜: \n알고 있는 벽화(위치·그린 해): \n코스에 넣고 싶은 곳(카페·노포·포토스팟): \n바라는 것(코스·사진 기록·행사): ";
+$("inqTpl").onclick = () => {
+  const box = inquiry.message;
+  if (!box.value.trim()) box.value = INQ_TPL;
+  else if (!box.value.includes("동네:")) box.value = INQ_TPL + "\n\n" + box.value;
+  box.focus(); box.setSelectionRange(4, 4);
+};
+inquiry.onsubmit = async event => {
+  event.preventDefault();
+  const button = inquiry.querySelector("button:not(#inqTpl)"), note = inquiry.querySelector("span[role=status]");
+  if (button.disabled) return;
+  const data = Object.fromEntries(new FormData(inquiry));
+  if (!data.contact.trim() || !data.message.trim() || data.website){
+    note.textContent = "연락처와 내용을 입력해 주세요."; return;
+  }
+  if (data.message.trim() === INQ_TPL.trim()){
+    note.textContent = "항목 옆에 내용을 조금만 적어 주세요."; return;
+  }
+  button.disabled = true;
+  note.textContent = "보내고 있어요.";
+  try {
+    const response = await fetch(SUBMIT_URL, {method:"POST", credentials:"omit", referrerPolicy:"no-referrer",
+      headers:{"Content-Type":"text/plain"}, body:JSON.stringify({...data,type:"contact"})});
+    if (!response.ok || (await response.json()).ok !== true) throw new Error();
+    inquiry.reset();
+    note.textContent = "문의를 받았습니다. 남겨 주신 연락처로 답변드릴게요.";
+  } catch(_){
+    note.textContent = "접수를 확인하지 못했어요. 잠시 뒤 다시 보내 주세요.";
+  } finally { button.disabled = false; }
+};
+
+// 한글 장소명·권역이 확인된 벽화 중 3년 넘게 새 사진이 없는 것, 한 마을에서 최대 3개
+const village = t => t.split(/벽화|[-_ ]/)[0];
+const perVillage = {}, seenName = {};
+const wanted = places
+  .filter(p => /^\d{4}$/.test(p.year) && Number(p.year) <= new Date().getFullYear() - 3 &&
+    /벽화/.test(p.t) && !/[A-Za-z]|안내도|봉사/.test(p.t) && p.r && p.r !== "위치 미확인")
+  .map(p => ({...p, t: p.t.replace(/\s*\d+$/, "")}))
+  .sort((a,b) => a.year.localeCompare(b.year))
+  .filter(p => !seenName[p.t] && (seenName[p.t] = 1) &&
+    (perVillage[village(p.t)] = (perVillage[village(p.t)] || 0) + 1) <= 4)
+  .slice(0,12);
+wanted.forEach((p,i) => {
+  const card = document.createElement("button");
+  card.className = "poster";
+  card.hidden = i >= 4;
+  card.innerHTML = "<strong>WANTED</strong>" + esc(p.t) + "<small>" + (p.r ? esc(p.r) + " · " : "") + "마지막 기록 " + p.year + "</small>";
+  card.onclick = () => {
+    if ($("rfPlace").disabled) return;
+    clearLoc();
+    $("rfPlace").value = p.t;
+    $("rf").scrollIntoView({block:"start"});
+  };
+  $("posters").appendChild(card);
+});
+$("wantedMore").hidden = wanted.length <= 4;
+$("wantedMore").onclick = () => {
+  for (const card of $("posters").children) card.hidden = false;
+  $("wantedMore").hidden = true;
+};
+
+// 수집 자료의 사진 좌표와 벽화마을 대표 위치
+const walk = [
+  ["장안문",37.289167,127.013889],
+  ["화홍문",37.2875,127.017778],
+  ["행궁동 벽화마을",37.2856608900,127.0165319289],
+  ["화성행궁",37.281944,127.013611]
+];
+$("stops").innerHTML = walk.map(([name],i) => "<li data-stop=\"" + esc(name) + "\">" + (i+1) + ". " + esc(name) + "</li>").join("");
+
+// 코스 관리: 이름·최근 확인 날짜, 다녀왔어요(기기당 1번), 고칠 점 제보(확인 전엔 '제보 확인 중'만 표시)
+const COURSE = {id:"haenggung", name:"벽따라 행궁동 성문 코스", checked:"2026-12-24", what:"가게 영업 · 도보 길찾기",
+  stops:["코스 전체", ...walk.map(([n]) => n), "연포갈비", "정지영커피로스터즈 행궁본점", "열두알우동집"]};
+$("courseChecked").textContent = "최근 확인 " + COURSE.checked + " (" + COURSE.what + ")";
+$("cfStop").innerHTML = "<option value=\"\">고르기</option>" + COURSE.stops.map(s => "<option>" + esc(s) + "</option>").join("");
+const PHOTO_KINDS = ["closed","gone","construction"];
+// 개인정보 보호 모드 등에서 localStorage 가 막혀도 화면이 멈추지 않게 감싼다
+const store = {get:k => { try { return localStorage.getItem(k); } catch(_){ return null; } },
+  set:(k,v) => { try { localStorage.setItem(k,v); } catch(_){} }};
+let tempDevice = "";
+function deviceId(){
+  let id = store.get("walltrail.device") || tempDevice;
+  if (!id){ id = tempDevice = (window.crypto && crypto.randomUUID ? crypto.randomUUID() : Date.now().toString(36) + Math.random().toString(36).slice(2)); store.set("walltrail.device", id); }
+  return id;
+}
+const walkedKey = "walltrail.walked." + COURSE.id;
+function showWalked(count){
+  const done = store.get(walkedKey);
+  $("walkedBtn").disabled = !!done;
+  if (done) $("walkedBtn").textContent = "다녀왔어요 ✓";
+  if (count != null) $("walkedNote").textContent = count ? "지금까지 " + count + "명이 다녀갔어요." : "첫 번째로 다녀온 분이 되어 주세요.";
+}
+function showPending(list){
+  document.querySelectorAll("#course [data-stop] .pend").forEach(b => b.remove());
+  (list || []).forEach(name => document.querySelectorAll("#course [data-stop]").forEach(li => {
+    if (li.dataset.stop === name){ const b = document.createElement("span"); b.className = "pend"; b.textContent = "제보 확인 중"; li.appendChild(b); }
+  }));
+}
+showWalked(null);
+if (SUBMIT_URL) fetch(SUBMIT_URL + "?t=course&course=" + COURSE.id, {credentials:"omit", referrerPolicy:"no-referrer", cache:"no-store"})
+  .then(r => r.json()).then(j => { if (j.ok){ showWalked(j.walked); showPending(j.pending); } }).catch(() => {});
+$("walkedBtn").onclick = async () => {
+  const b = $("walkedBtn"); if (b.disabled || !SUBMIT_URL) return;
+  b.disabled = true; $("walkedNote").textContent = "기록하고 있어요.";
+  try {
+    const response = await fetch(SUBMIT_URL, {method:"POST", credentials:"omit", referrerPolicy:"no-referrer",
+      headers:{"Content-Type":"text/plain"}, body:JSON.stringify({type:"walked", course:COURSE.id, device:deviceId()})});
+    const j = await response.json();
+    if (!j.ok && !j.duplicate) throw new Error();
+    store.set(walkedKey, "1");
+    showWalked(j.walked);
+    if (j.walked == null) $("walkedNote").textContent = "고맙습니다. 기록했어요.";
+  } catch(_){ b.disabled = false; $("walkedNote").textContent = "기록하지 못했어요. 잠시 뒤 다시 눌러 주세요."; }
+};
+const cfix = $("cfix");
+cfix.onchange = () => {
+  const need = PHOTO_KINDS.includes(cfix.elements.kind.value);
+  $("cfPhotoNeed").textContent = need ? "(꼭 필요해요 · 지금 모습을 찍어 주세요)" : "(선택)";
+};
+cfix.onsubmit = async event => {
+  event.preventDefault();
+  const button = cfix.querySelector("button"), note = $("cfMsg");
+  if (button.disabled) return;
+  if (!SUBMIT_URL){ note.textContent = "접수 준비 중입니다."; return; }
+  const data = Object.fromEntries(new FormData(cfix));
+  const file = $("cfPhoto").files[0];
+  if (!data.stop || !data.kind){ note.textContent = "어디인지와 무엇이 달라졌는지 골라 주세요."; return; }
+  if (PHOTO_KINDS.includes(data.kind) && !file){ note.textContent = "문 닫음·벽화 사라짐·공사 제보는 사진이 한 장 필요해요. 잘못된 제보로 가게가 피해 보지 않게 하려는 거예요."; return; }
+  if (file && (!/^image\/(jpeg|png|webp|heic|heif)$/i.test(file.type) || !file.size || file.size > 10 * 1024 * 1024)){ note.textContent = "사진은 10MB 이하 한 장만 보낼 수 있어요."; return; }
+  if (data.kind === "other" && !data.note.trim()){ note.textContent = "기타를 고르셨으면 한 줄만 적어 주세요."; return; }
+  button.disabled = true; note.textContent = file ? "사진과 함께 보내고 있어요. 창을 닫지 말아 주세요." : "보내고 있어요.";
+  try {
+    const photo = file ? await originalBase64(file) : "";
+    const response = await fetch(SUBMIT_URL, {method:"POST", credentials:"omit", referrerPolicy:"no-referrer",
+      headers:{"Content-Type":"text/plain"}, body:JSON.stringify({type:"course", course:COURSE.id, stop:data.stop, kind:data.kind,
+        note:data.note.trim(), nick:data.nick.trim(), website:data.website, device:deviceId(), mime:file ? file.type : "", photo})});
+    const j = await response.json();
+    if (j.ok !== true){ note.textContent = j.message || "접수하지 못했어요."; return; }
+    cfix.reset(); cfix.onchange();
+    note.textContent = "고맙습니다. 사진과 내용을 확인한 뒤 코스에 반영할게요.";
+  } catch(_){ note.textContent = "접수를 확인하지 못했어요. 잠시 뒤 다시 보내 주세요."; }
+  finally { button.disabled = false; }
+};
+const points = walk.map(([,lat,lng]) => [lat,lng]);
+// 실제 걷는 길(OpenStreetMap 도보 경로, FOSSGIS OSRM foot 2026-12-24 조회·저장). 지점이 바뀌면 다시 뽑는다.
+const route = [[37.289160,127.013877],[37.289101,127.013933],[37.289078,127.013956],[37.289065,127.013987],[37.289048,127.014025],[37.289006,127.014065],[37.288880,127.014186],[37.288789,127.014261],[37.288783,127.014265],[37.288776,127.014269],[37.288910,127.014517],[37.288927,127.014508],[37.288939,127.014496],[37.288878,127.014381],[37.288905,127.014361],[37.288925,127.014344],[37.288936,127.014366],[37.288986,127.014457],[37.289112,127.014696],[37.289152,127.014783],[37.289175,127.014813],[37.289111,127.014917],[37.289056,127.015034],[37.289000,127.015219],[37.288937,127.015351],[37.288829,127.015572],[37.288754,127.015783],[37.288703,127.015945],[37.288632,127.016169],[37.288561,127.016342],[37.288502,127.016427],[37.288429,127.016543],[37.288330,127.016693],[37.288243,127.016815],[37.288164,127.016908],[37.288131,127.016954],[37.288088,127.016986],[37.288019,127.017041],[37.287949,127.017079],[37.287828,127.017127],[37.287715,127.017170],[37.287679,127.017201],[37.287631,127.017229],[37.287631,127.017413],[37.287560,127.017411],[37.287555,127.017411],[37.287523,127.017412],[37.287528,127.017506],[37.287482,127.017504],[37.287487,127.017778],[37.287487,127.017780],[37.287474,127.017830],[37.287337,127.017924],[37.287327,127.017896],[37.287299,127.017872],[37.287259,127.017862],[37.287198,127.017855],[37.287000,127.017863],[37.286766,127.017850],[37.286120,127.017887],[37.285547,127.017950],[37.285288,127.017985],[37.285287,127.017959],[37.285229,127.017669],[37.285213,127.017599],[37.284997,127.016448],[37.285311,127.016329],[37.285615,127.016051],[37.285823,127.016225],[37.285615,127.016051],[37.285311,127.016329],[37.284997,127.016448],[37.284887,127.015981],[37.284883,127.015955],[37.284827,127.015977],[37.284806,127.015966],[37.284275,127.016122],[37.284031,127.016210],[37.283984,127.016228],[37.283953,127.016239],[37.283869,127.016261],[37.283778,127.016287],[37.283475,127.016375],[37.283376,127.016395],[37.283369,127.016353],[37.283359,127.016296],[37.283346,127.016219],[37.283339,127.016176],[37.283272,127.016186],[37.283257,127.016187],[37.283223,127.016188],[37.283157,127.016189],[37.283137,127.016162],[37.282932,127.016183],[37.282742,127.016221],[37.282464,127.016272],[37.282375,127.016306],[37.282368,127.015910],[37.282368,127.015574],[37.282368,127.015218],[37.282368,127.015180],[37.282367,127.014808],[37.282276,127.014790],[37.282273,127.014770],[37.282219,127.014754],[37.282138,127.014763],[37.282084,127.014768],[37.282055,127.014762],[37.281897,127.014762],[37.281862,127.014762],[37.281812,127.014758],[37.281872,127.014447]];
+const meters = route.slice(1).reduce((sum,[lat,lng],i) =>
+  sum + Math.hypot((lat-route[i][0])*111195,(lng-route[i][1])*88480),0);
+$("distance").textContent = "실제 걷는 길 기준 약 " + (meters/1000).toFixed(1) + "km · 도보 약 " + Math.round(meters/1000*13) + "분";
+
 // 지도
 if (window.L){
   const map = L.map("map", {scrollWheelZoom:false}).setView([36.2, 127.8], 7);
@@ -525,6 +761,21 @@ if (window.L){
     L.circleMarker([m.lat, m.lng], {radius:5, color:"#fff", weight:1.5, fillColor:"#111", fillOpacity:1}).addTo(map)
       .bindPopup(`<div class="pop"><b>${esc(m.t)}</b><img src="${esc(m.i)}" alt="" loading="lazy"><small>${credit(m)}${list.length > 1 ? " · 사진 " + list.length + "장" : ""}</small><br><a href="${esc(m.u)}" target="_blank" rel="noopener">Source ↗</a></div>`, {maxWidth:250});
   });
+}
+
+if (window.L){
+  $("courseMap").textContent = "";
+  const mini = L.map("courseMap",{scrollWheelZoom:false});
+  L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png",{maxZoom:18,attribution:"© OpenStreetMap"}).addTo(mini);
+  const line = L.polyline(route,{color:"#111",weight:4,opacity:.85}).addTo(mini);
+  points.forEach((point,i) => L.marker(point,{title:walk[i][0],
+    icon:L.divIcon({className:"step",html:String(i+1),iconSize:[30,30]})}).addTo(mini).bindPopup(walk[i][0]));
+  const fitCourse = () => { mini.invalidateSize(); mini.fitBounds(line.getBounds(),{padding:[24,24]}); };
+  fitCourse();
+  // 처음엔 화면 밖·숨김이라 크기 0으로 잡혀 엉뚱한 곳이 보였다(2026-12-24 대표님 화면) → 보일 때 다시 맞춘다
+  if (window.IntersectionObserver) new IntersectionObserver((es,ob) => {
+    if (es.some(e => e.isIntersecting)) { fitCourse(); ob.disconnect(); }
+  }).observe($("courseMap"));
 }
 
 // 제보: 촬영 정보(EXIF)는 기기에서 읽고, 보내기를 누르면 원본을 전송한다.
@@ -560,10 +811,64 @@ function tiff(v, t){
   return out;
 }
 const rf = $("rf"), picked = [];
+const story = $("story"), saveStory = story.querySelector("a"), shareStory = story.querySelector("button");
+function resetStory(){
+  story.hidden = shareStory.hidden = true;
+  if (saveStory.href) URL.revokeObjectURL(saveStory.href);
+  saveStory.removeAttribute("href");
+  shareStory.onclick = null;
+}
+async function makeStory(file, nick, date){
+  const canvas = document.createElement("canvas");
+  canvas.width = 1080; canvas.height = 1920;
+  const ctx = canvas.getContext("2d");
+  ctx.fillStyle = "#fff"; ctx.fillRect(0,0,1080,1920);
+  let photo, url;
+  try {
+    try { photo = await createImageBitmap(file,{imageOrientation:"from-image"}); }
+    catch(_){
+      photo = new Image();
+      photo.src = url = URL.createObjectURL(file);
+      await photo.decode();
+    }
+    const scale = Math.min(1080/photo.width,1120/photo.height);
+    const w = photo.width*scale, h = photo.height*scale;
+    ctx.fillStyle = "#111"; ctx.fillRect(0,180,1080,1120);
+    ctx.drawImage(photo,(1080-w)/2,180+(1120-h)/2,w,h);
+  } finally {
+    photo?.close?.();
+    if (url) URL.revokeObjectURL(url);
+  }
+  ctx.font = "900 70px sans-serif";
+  ctx.fillText("WALL-TRAIL 벽따라",64,115);
+  ctx.fillText("이 벽화를 기록했습니다",64,1430,952);
+  ctx.font = "500 44px sans-serif";
+  if (nick) ctx.fillText(nick,64,1520,952);
+  ctx.fillRect(64,1590,370,90);
+  ctx.fillStyle = "#fff"; ctx.font = "bold 38px sans-serif";
+  ctx.fillText("TRACER 발자국",93,1650,312);
+  ctx.fillStyle = "#111";
+  ctx.fillText(date ? "찍은 날 " + date : "찍은 날 미확인",505,1650,510);
+  ctx.fillRect(64,1765,952,3);
+  ctx.fillText("walltrail.github.io",64,1850);
+  const blob = await new Promise(resolve => canvas.toBlob(resolve,"image/jpeg",0.92));
+  if (!blob) throw new Error();
+  saveStory.href = story.querySelector("img").src = URL.createObjectURL(blob);
+  story.hidden = false;
+  if (!navigator.share) return;
+  const data = {files:[new File([blob],"walltrail.jpg",{type:blob.type})]};
+  if (navigator.canShare && !navigator.canShare(data)) return;
+  shareStory.hidden = false;
+  shareStory.onclick = async () => {
+    try { await navigator.share(data); }
+    catch(err){ if (err.name !== "AbortError") shareStory.hidden = true; }
+  };
+}
 const sendButton = rf.querySelector(".send"), msg = $("rfMsg");
 if (!SUBMIT_URL) msg.textContent = "접수 준비 중입니다.";
 $("rfFile").onchange = async e => {
   const files = [...e.target.files]; if (!files.length) return;
+  resetStory();
   $("rfDone").classList.remove("on");
   if (files.some(f => !f.type.startsWith("image/") || !f.size || f.size > 10 * 1024 * 1024)){
     msg.textContent = "이번 선택은 추가되지 않았습니다. 한 장에 10MB 이하인 사진만 골라 주세요.";
@@ -661,6 +966,7 @@ rf.onsubmit = async e => {
     address:loc ? `${loc.text ? loc.text + " " : ""}(${loc.src === "exif" ? "사진 위치" : "제보자 현재 위치"} ${loc.lat.toFixed(5)}, ${loc.lng.toFixed(5)})` : $("rfPlace").value.trim(),
     status:rf.elements.st.value, date:$("rfDate").value};
   const total = picked.length;
+  let firstAccepted;
   let duplicates = 0;
   const allBytes = picked.reduce((s, p) => s + p.f.size, 0) || 1;
   let doneBytes = 0, secPerMB = 2.5, timer = 0;   // 첫 사진은 1MB에 2.5초(전송+저장)로 어림
@@ -691,6 +997,7 @@ rf.onsubmit = async e => {
         msg.textContent = (result.message || "접수하지 못했습니다.") + ` 남은 사진은 ${picked.length}장입니다.`;
         return;
       }
+      if (result.ok && !firstAccepted) firstAccepted = {f,date};
       URL.revokeObjectURL(fig.querySelector("img").src);
       fig.remove();
       picked.shift();
@@ -704,6 +1011,10 @@ rf.onsubmit = async e => {
     msg.textContent = `접수 여부를 확인하지 못했습니다. 남은 사진 ${picked.length}장을 다시 보내 주세요.`;
   } finally {
     clearInterval(timer);
+    if (firstAccepted){
+      try { await makeStory(firstAccepted.f, common.nick, firstAccepted.date); }
+      catch(_){ if (story.hidden) msg.textContent += " 접수한 사진으로 카드를 만들지 못했어요."; }
+    }
     setTimeout(() => { bar.hidden = true; }, progShown >= 100 ? 900 : 0);
     for (const field of rf.elements) field.disabled = false;
   }
